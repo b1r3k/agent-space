@@ -45,6 +45,12 @@ service = by_kind["Service"]
 assert service["spec"]["type"] == "ClusterIP"
 assert service["spec"]["ports"][0]["port"] == 2222
 
+configmap = by_kind["ConfigMap"]
+config = configmap["data"]
+assert config["TERMINAL_WORKSPACE_CLI_UPDATE_POLICY"] == "auto"
+assert config["TERMINAL_WORKSPACE_CODEX_VERSION"] == "latest"
+assert config["TERMINAL_WORKSPACE_OPENCODE_VERSION"] == "latest"
+
 statefulset = by_kind["StatefulSet"]
 assert statefulset["spec"]["replicas"] == 1
 assert len(statefulset["spec"]["volumeClaimTemplates"]) == 2

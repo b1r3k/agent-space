@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -n "${TERMINAL_WORKSPACE_TOOL_STATUS_FILE:-}" ]]; then
+  status_file="${TERMINAL_WORKSPACE_TOOL_STATUS_FILE}"
+elif [[ -n "${HOME:-}" ]]; then
+  status_file="${HOME}/.terminal-workspace/tool-status.tsv"
+else
+  status_file=/nonexistent/terminal-workspace-tool-status.tsv
+fi
+
+version_output() {
+  local command_path="$1"
+  local output
+
+  if [[ -z "${command_path}" || ! -x "${command_path}" ]]; then
+    return 1
+  fi
+
+  if ! output="$("${command_path}" --version 2>/dev/null)"; then
+    return 1
+  fi
+
+  output="${output//$'\r'/}"
+  output="${output//$'\n'/ }"
+  output="${output#"${output%%[![:space:]]*}"}"
+  output="${output%"${output##*[![:space:]]}"}"
+
+  if [[ -z "${output}" ]]; then
+    return 1
+  fi
+
+  printf '%s' "${output}"
+}
+
+print_row() {
+  local tool="$1"
+  local source="$2"
+  local status="$3"
+  local target="$4"
+  local version="$5"
+  local command_path="$6"
+  local message="$7"
+
+  printf '%s\tsource=%s\tstatus=%s\ttarget=%s\tversion=%s\tcommand=%s\tmessage=%s\n' \
+    "${tool}" \
+    "${source}" \
+    "${status}" \
+    "${target}" \
+    "${version}" \
+    "${command_path}" \
+    "${message}"
+}
+
+if [[ -r "${status_file}" ]]; then
+  tail -n +2 "${status_file}" | while IFS=$'\t' read -r tool source status target version command_path message; do
+    [[ -n "${tool}" ]] || continue
+    print_row "${tool}" "${source}" "${status}" "${target}" "${version}" "${command_path}" "${message}"
+  done
+  exit 0
+fi
+
+for tool in codex opencode; do
+  command_path="$(command -v "${tool}" 2>/dev/null || true)"
+  if [[ -n "${command_path}" ]] && version="$(version_output "${command_path}")"; then
+    print_row "${tool}" "live" "status_missing" "unknown" "${version}" "${command_path}" "startup status file not found"
+  elif [[ -n "${command_path}" ]]; then
+    print_row "${tool}" "live" "validation_failed" "unknown" "" "${command_path}" "startup status file not found"
+  else
+    print_row "${tool}" "missing" "not_found" "unknown" "" "" "startup status file not found"
+  fi
+done

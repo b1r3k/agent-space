@@ -40,6 +40,155 @@ eval "$(ssh-agent -s)" >/dev/null
 ssh_agent_pid="${SSH_AGENT_PID}"
 ssh-add "${tmpdir}/id_ed25519" >/dev/null
 
+cat > "${tmpdir}/fake-npm" <<'FAKE_NPM'
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode="${0##*-}"
+prefix=""
+package=""
+
+while [[ "$#" -gt 0 ]]; do
+  case "$1" in
+    --prefix)
+      prefix="$2"
+      shift 2
+      ;;
+    install|i|--global|-g)
+      shift
+      ;;
+    *)
+      package="$1"
+      shift
+      ;;
+  esac
+done
+
+case "${package}" in
+  @openai/codex@*) tool=codex ;;
+  opencode-ai@*) tool=opencode ;;
+  *)
+    echo "unexpected package target: ${package}" >&2
+    exit 2
+    ;;
+esac
+
+case "${mode}" in
+  fail)
+    exit 42
+    ;;
+  mixed)
+    if [[ "${tool}" == "opencode" ]]; then
+      exit 43
+    fi
+    ;;
+esac
+
+mkdir -p "${prefix}/bin"
+case "${tool}" in
+  codex)
+    version_output="codex-cli 9.9.9 runtime"
+    ;;
+  opencode)
+    version_output="9.9.9 runtime"
+    ;;
+esac
+
+cat > "${prefix}/bin/${tool}" <<WORKING
+#!/usr/bin/env bash
+if [[ "\${1:-}" == "--version" ]]; then
+  printf '%s\n' "${version_output}"
+else
+  printf '%s\n' "${tool} runtime fake command"
+fi
+WORKING
+chmod 0755 "${prefix}/bin/${tool}"
+FAKE_NPM
+chmod 0755 "${tmpdir}/fake-npm"
+for mode in success fail mixed; do
+  cp "${tmpdir}/fake-npm" "${tmpdir}/fake-npm-${mode}"
+  chmod 0755 "${tmpdir}/fake-npm-${mode}"
+done
+
+start_container() {
+  local mode="$1"
+
+  docker run -d \
+    -p 127.0.0.1::2222 \
+    -e AUTHORIZED_KEYS="$(cat "${tmpdir}/id_ed25519.pub")" \
+    -e TERMINAL_WORKSPACE_NPM_COMMAND="/tmp/fake-npm-${mode}" \
+    -v "${tmpdir}/fake-npm-${mode}:/tmp/fake-npm-${mode}:ro" \
+    "${IMAGE}"
+}
+
+ssh_command() {
+  local port="$1"
+  shift
+
+  ssh \
+    -i "${tmpdir}/id_ed25519" \
+    -p "${port}" \
+    -o StrictHostKeyChecking=no \
+    -o UserKnownHostsFile=/dev/null \
+    -o LogLevel=ERROR \
+    agent@127.0.0.1 \
+    "$@"
+}
+
+wait_for_ssh() {
+  local port="$1"
+
+  for _ in {1..40}; do
+    if ssh_command "${port}" 'test -w /workspace && test -w "$HOME"' >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  docker logs "${cid}" >&2 || true
+  return 1
+}
+
+assert_tool_source() {
+  local port="$1"
+  local tool="$2"
+  local source="$3"
+
+  ssh_command "${port}" "awk -F '\\t' '\$1 == \"${tool}\" && \$2 == \"${source}\" { found = 1 } END { exit !found }' \"\$HOME/.terminal-workspace/tool-status.tsv\""
+}
+
+assert_command_source() {
+  local port="$1"
+  local tool="$2"
+  local source="$3"
+
+  if [[ "${source}" == "refreshed" ]]; then
+    ssh_command "${port}" "test \"\$(command -v ${tool})\" = \"\$HOME/.local/bin/${tool}\" && ${tool} --version >/dev/null"
+  else
+    ssh_command "${port}" "test \"\$(command -v ${tool})\" != \"\$HOME/.local/bin/${tool}\" && ${tool} --version >/dev/null"
+  fi
+}
+
+run_refresh_scenario() {
+  local mode="$1"
+  local expected_codex_source="$2"
+  local expected_opencode_source="$3"
+  local scenario_cid scenario_port
+
+  scenario_cid="$(start_container "${mode}")"
+  cid="${scenario_cid}"
+  scenario_port="$(docker port "${scenario_cid}" 2222/tcp | sed -E 's/.*:([0-9]+)$/\1/')"
+  wait_for_ssh "${scenario_port}"
+  assert_tool_source "${scenario_port}" codex "${expected_codex_source}"
+  assert_tool_source "${scenario_port}" opencode "${expected_opencode_source}"
+  ssh_command "${scenario_port}" "terminal-workspace-tool-status | grep -q 'codex.*source=${expected_codex_source}'"
+  ssh_command "${scenario_port}" "terminal-workspace-tool-status | grep -q 'opencode.*source=${expected_opencode_source}'"
+  assert_command_source "${scenario_port}" codex "${expected_codex_source}"
+  assert_command_source "${scenario_port}" opencode "${expected_opencode_source}"
+  docker rm -f "${scenario_cid}" >/dev/null
+  cid=""
+}
+
 set +e
 docker run --rm "${IMAGE}" >/tmp/terminal-workspace-empty-auth.log 2>&1
 empty_auth_status=$?
@@ -70,12 +219,7 @@ if ! grep -qi "malformed" /tmp/terminal-workspace-bad-auth.log; then
   exit 1
 fi
 
-cid="$(
-  docker run -d \
-    -p 127.0.0.1::2222 \
-    -e AUTHORIZED_KEYS="$(cat "${tmpdir}/id_ed25519.pub")" \
-    "${IMAGE}"
-)"
+cid="$(start_container success)"
 
 port="$(docker port "${cid}" 2222/tcp | sed -E 's/.*:([0-9]+)$/\1/')"
 ssh_base=(
@@ -111,6 +255,13 @@ if [[ "${ssh_ready}" != "true" ]]; then
   docker logs "${cid}" >&2 || true
   exit 1
 fi
+
+assert_tool_source "${port}" codex refreshed
+assert_tool_source "${port}" opencode refreshed
+ssh_command "${port}" "terminal-workspace-tool-status | grep -q 'codex.*source=refreshed'"
+ssh_command "${port}" "terminal-workspace-tool-status | grep -q 'opencode.*source=refreshed'"
+assert_command_source "${port}" codex refreshed
+assert_command_source "${port}" opencode refreshed
 
 "${ssh_base[@]}" 'tmux new-session -d -s smoke "sleep 300"'
 "${ssh_base[@]}" 'tmux has-session -t smoke'
@@ -155,3 +306,9 @@ fi
 "${ssh_base[@]}" 'grep -q "codex" /tmp/codex-smoke.out && grep -Eq "^[0-9]+\\.[0-9]+\\.[0-9]+" /tmp/opencode-smoke.out'
 "${ssh_base[@]}" 'test -d "$HOME/.codex" && test -f "$HOME/.codex/config.toml"'
 "${ssh_base[@]}" 'test -d "$HOME/.config/opencode"'
+
+docker rm -f "${cid}" >/dev/null
+cid=""
+
+run_refresh_scenario fail fallback fallback
+run_refresh_scenario mixed refreshed fallback

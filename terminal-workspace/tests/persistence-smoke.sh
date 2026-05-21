@@ -26,6 +26,60 @@ trap cleanup EXIT
 mkdir -p "${tmpdir}/home" "${tmpdir}/workspace"
 ssh-keygen -q -t ed25519 -N "" -f "${tmpdir}/id_ed25519"
 
+cat > "${tmpdir}/fake-npm" <<'FAKE_NPM'
+#!/usr/bin/env bash
+set -euo pipefail
+
+prefix=""
+package=""
+
+while [[ "$#" -gt 0 ]]; do
+  case "$1" in
+    --prefix)
+      prefix="$2"
+      shift 2
+      ;;
+    install|i|--global|-g)
+      shift
+      ;;
+    *)
+      package="$1"
+      shift
+      ;;
+  esac
+done
+
+case "${package}" in
+  @openai/codex@*) tool=codex ;;
+  opencode-ai@*) tool=opencode ;;
+  *)
+    echo "unexpected package target: ${package}" >&2
+    exit 2
+    ;;
+esac
+
+mkdir -p "${prefix}/bin"
+case "${tool}" in
+  codex)
+    version_output="codex-cli 9.9.9 persistence"
+    ;;
+  opencode)
+    version_output="9.9.9 persistence"
+    ;;
+esac
+
+cat > "${prefix}/bin/${tool}" <<WORKING
+#!/usr/bin/env bash
+if [[ "\${1:-}" == "--version" ]]; then
+  printf '%s\n' "${version_output}"
+else
+  printf '%s\n' "${tool} persistence fake command"
+fi
+WORKING
+chmod 0755 "${prefix}/bin/${tool}"
+FAKE_NPM
+chmod 0755 "${tmpdir}/fake-npm"
+
 set +e
 docker run --rm \
   -e AUTHORIZED_KEYS="$(cat "${tmpdir}/id_ed25519.pub")" \
@@ -49,8 +103,10 @@ start_container() {
     -e AUTHORIZED_KEYS="$(cat "${tmpdir}/id_ed25519.pub")" \
     -e OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
     -e TERMINAL_WORKSPACE_EXPORT_ENV="${TERMINAL_WORKSPACE_EXPORT_ENV:-BROWSERLESS_WS_ENDPOINT}" \
+    -e TERMINAL_WORKSPACE_NPM_COMMAND=/tmp/fake-npm \
     -v "${tmpdir}/home:/home/agent" \
     -v "${tmpdir}/workspace:/workspace" \
+    -v "${tmpdir}/fake-npm:/tmp/fake-npm:ro" \
     "${IMAGE}"
 }
 
@@ -94,5 +150,6 @@ unset TERMINAL_WORKSPACE_EXPORT_ENV
 port="$(docker port "${cid}" 2222/tcp | sed -E 's/.*:([0-9]+)$/\1/')"
 wait_for_ssh "${port}"
 ssh_command "${port}" 'test -f "$HOME/.config/gh/hosts.yml" && test -f "$HOME/.config/opencode/persisted" && test -f /workspace/repo/README.md && test -d /workspace/repo/.git'
-ssh_command "${port}" 'test -z "${BROWSERLESS_WS_ENDPOINT:-}" && command -v codex >/dev/null && command -v opencode >/dev/null'
+ssh_command "${port}" 'test -z "${BROWSERLESS_WS_ENDPOINT:-}" && test "$(command -v codex)" = "$HOME/.local/bin/codex" && test "$(command -v opencode)" = "$HOME/.local/bin/opencode"'
+ssh_command "${port}" 'terminal-workspace-tool-status | grep -q "codex.*source=refreshed" && terminal-workspace-tool-status | grep -q "opencode.*source=refreshed"'
 ssh_command "${port}" 'bash -lc '"'"'test "$OPENAI_API_KEY" = runtime-secret && test "$(stat -c %a /run/terminal-workspace/env)" = 600 && ! grep -q runtime-secret /etc/profile.d/terminal-workspace.sh'"'"''

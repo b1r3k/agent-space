@@ -47,6 +47,11 @@ if [ -f /etc/profile ]; then
   . /etc/profile
 fi
 
+case ":${PATH}:" in
+  *":${HOME}/.local/bin:"*) ;;
+  *) export PATH="${HOME}/.local/bin:${PATH}" ;;
+esac
+
 if [ -r /run/terminal-workspace/env ]; then
   . /run/terminal-workspace/env
 fi
@@ -62,6 +67,11 @@ if [ -f /etc/bash.bashrc ]; then
 fi
 
 export WORKSPACE="${WORKSPACE:-/workspace}"
+case ":${PATH}:" in
+  *":${HOME}/.local/bin:"*) ;;
+  *) export PATH="${HOME}/.local/bin:${PATH}" ;;
+esac
+
 if [ -r /run/terminal-workspace/env ]; then
   . /run/terminal-workspace/env
 fi

@@ -14,7 +14,7 @@ docker build -t "${IMAGE}" "${ROOT_DIR}/terminal-workspace"
 docker run --rm --entrypoint /bin/bash "${IMAGE}" -lc '
   set -euo pipefail
 
-  for command in codex opencode gh git ssh sshd tmux node npm python3 jq rg; do
+  for command in codex opencode terminal-workspace-tool-status gh git ssh sshd tmux node npm python3 jq rg; do
     command -v "${command}" >/dev/null
   done
 

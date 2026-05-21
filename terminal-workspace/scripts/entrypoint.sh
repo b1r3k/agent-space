@@ -92,8 +92,12 @@ install_authorized_keys() {
 
 write_runtime_profile() {
   local profile=/etc/profile.d/terminal-workspace.sh
+  local user_bin="${WORKSPACE_HOME}/.local/bin"
 
   {
+    printf 'case ":${PATH}:" in *":%s:"*) ;; *) export PATH=%s:${PATH} ;; esac\n' \
+      "$(quote_for_shell "${user_bin}")" \
+      "$(quote_for_shell "${user_bin}")"
     printf 'export WORKSPACE=%s\n' "$(quote_for_shell "${WORKSPACE_DIR}")"
     printf 'export WORKSPACE_DIR=%s\n' "$(quote_for_shell "${WORKSPACE_DIR}")"
     printf 'export WORKSPACE_HOME=%s\n' "$(quote_for_shell "${WORKSPACE_HOME}")"
@@ -140,6 +144,21 @@ run_bootstrap() {
     /usr/local/bin/terminal-workspace-bootstrap
 }
 
+run_cli_update() {
+  if ! runuser -u "${WORKSPACE_USER}" -- \
+    env \
+    HOME="${WORKSPACE_HOME}" \
+    PATH="${WORKSPACE_HOME}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    TERMINAL_WORKSPACE_CLI_UPDATE_POLICY="${TERMINAL_WORKSPACE_CLI_UPDATE_POLICY:-auto}" \
+    TERMINAL_WORKSPACE_CODEX_VERSION="${TERMINAL_WORKSPACE_CODEX_VERSION:-latest}" \
+    TERMINAL_WORKSPACE_OPENCODE_VERSION="${TERMINAL_WORKSPACE_OPENCODE_VERSION:-latest}" \
+    TERMINAL_WORKSPACE_CLI_UPDATE_TIMEOUT_SECONDS="${TERMINAL_WORKSPACE_CLI_UPDATE_TIMEOUT_SECONDS:-180}" \
+    TERMINAL_WORKSPACE_NPM_COMMAND="${TERMINAL_WORKSPACE_NPM_COMMAND:-npm}" \
+    /usr/local/bin/terminal-workspace-update-agent-clis; then
+    log "CLI refresh helper failed unexpectedly; continuing so SSHD can start with image fallback commands"
+  fi
+}
+
 WORKSPACE_USER="${WORKSPACE_USER:-agent}"
 WORKSPACE_HOME="${WORKSPACE_HOME:-/home/${WORKSPACE_USER}}"
 WORKSPACE_DIR="${WORKSPACE_DIR:-/workspace}"
@@ -156,6 +175,7 @@ write_runtime_env_file
 
 ssh-keygen -A
 run_bootstrap
+run_cli_update
 
 log "starting SSHD on port 2222"
 exec "$@"

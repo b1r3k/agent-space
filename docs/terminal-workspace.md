@@ -76,6 +76,30 @@ ssh -i ./terminal-workspace-key -p 2222 agent@127.0.0.1
 
 Do not expose SSH publicly without a deliberate access layer such as a VPN, bastion, private load balancer, or equivalent cluster policy.
 
+## Codex and OpenCode Refresh
+
+At startup, the workspace attempts to refresh Codex and OpenCode from npm into the persisted `/home/agent/.local` tree. SSHD still starts if the registry is unavailable, an install fails, or validation fails. In those cases the image-baked fallback command remains later in `PATH`.
+
+Check the active source and version after connecting:
+
+```bash
+terminal-workspace-tool-status
+```
+
+The status output reports each tool independently, so a mixed state such as refreshed Codex with fallback OpenCode is expected and visible.
+
+The default ConfigMap enables automatic refresh and targets latest packages:
+
+```bash
+TERMINAL_WORKSPACE_CLI_UPDATE_POLICY=auto
+TERMINAL_WORKSPACE_CODEX_VERSION=latest
+TERMINAL_WORKSPACE_OPENCODE_VERSION=latest
+```
+
+Set `TERMINAL_WORKSPACE_CLI_UPDATE_POLICY=disabled` to keep both tools on the image-baked fallback versions. Pin a temporary rollback or known-good release with `TERMINAL_WORKSPACE_CODEX_VERSION` or `TERMINAL_WORKSPACE_OPENCODE_VERSION`.
+
+Because refresh happens when each pod starts, two pods using the same image can run different Codex or OpenCode versions. Rebuild the image for base OS, Node/npm, SSHD, GitHub CLI, fallback CLI versions, or security updates; ordinary Codex/OpenCode freshness only needs a pod restart.
+
 SSH agent forwarding and remote TCP forwarding are enabled by default for terminal workflows that need local SSH credentials or callbacks into local tools:
 
 ```sshconfig

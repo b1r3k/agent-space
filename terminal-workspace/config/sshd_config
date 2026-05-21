@@ -18,6 +18,7 @@ AllowTcpForwarding remote
 GatewayPorts no
 PermitTunnel no
 PermitUserEnvironment no
+SetEnv PATH=/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
 
 ClientAliveInterval 60
 ClientAliveCountMax 3

@@ -41,6 +41,12 @@ tmux new -s codex
 tmux new -s opencode
 ```
 
+Codex and OpenCode attempt a startup refresh into `/home/agent/.local` before SSHD starts. The image-baked fallback commands remain available when refresh fails. Check the selected versions and sources with:
+
+```bash
+terminal-workspace-tool-status
+```
+
 Detach with `Ctrl-b d`, reconnect later over SSH, and attach with:
 
 ```bash

@@ -6,6 +6,8 @@ Muxsture currently contains a terminal workspace artifact for running coding age
 
 The terminal workspace is a small SSH/tmux environment with Codex, OpenCode, GitHub CLI, git, and common command-line development tools. It is designed for one long-running Kubernetes workspace pod with persistent home and repository storage.
 
+Codex and OpenCode refresh on startup into persisted user space when possible, with image-baked fallback commands still available. Use `terminal-workspace-tool-status` inside the workspace to see the active versions.
+
 Start with:
 
 ```bash
