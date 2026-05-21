@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: terminal-workspace-ssh
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: terminal-workspace
+  ports:
+    - name: ssh
+      port: 2222
+      targetPort: ssh
+      protocol: TCP

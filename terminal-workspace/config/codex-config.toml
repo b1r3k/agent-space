@@ -1,0 +1,3 @@
+# Default Codex CLI config for the terminal workspace.
+# Keep credentials out of this file. Authenticate interactively or pass secrets
+# through Kubernetes Secret-backed environment variables at runtime.

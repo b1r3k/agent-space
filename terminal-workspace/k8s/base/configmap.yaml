@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: terminal-workspace-config
+data:
+  WORKSPACE_USER: agent
+  WORKSPACE_HOME: /home/agent
+  WORKSPACE_DIR: /workspace
+  AUTHORIZED_KEYS_FILE: /run/secrets/terminal-workspace/authorized_keys
+  TERMINAL_WORKSPACE_EXPORT_ENV: BROWSERLESS_WS_ENDPOINT
+  TERMINAL_WORKSPACE_GIT_NAME: Terminal Workspace
+  TERMINAL_WORKSPACE_GIT_EMAIL: terminal-workspace@example.invalid

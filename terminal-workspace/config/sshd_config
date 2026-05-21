@@ -1,0 +1,27 @@
+Port 2222
+Protocol 2
+
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_rsa_key
+
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+AllowUsers agent
+
+UsePAM no
+X11Forwarding no
+AllowAgentForwarding yes
+AllowTcpForwarding remote
+GatewayPorts no
+PermitTunnel no
+PermitUserEnvironment no
+
+ClientAliveInterval 60
+ClientAliveCountMax 3
+LoginGraceTime 30
+MaxAuthTries 6
+
+Subsystem sftp internal-sftp
