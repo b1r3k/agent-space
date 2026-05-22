@@ -93,12 +93,18 @@ RUN USERNAME=agent \
 
 COPY config/sshd_config /etc/ssh/sshd_config_terminal_workspace
 COPY config/codex-config.toml /opt/terminal-workspace/codex-config.toml
+COPY config/profile-motd.sh /etc/profile.d/terminal-workspace-motd.sh
+COPY VERSION /opt/terminal-workspace/version
 COPY bin/terminal-workspace-tool-status /usr/local/bin/terminal-workspace-tool-status
 COPY scripts/entrypoint.sh /usr/local/bin/terminal-workspace-entrypoint
 COPY scripts/bootstrap.sh /usr/local/bin/terminal-workspace-bootstrap
 COPY scripts/update-agent-clis.sh /usr/local/bin/terminal-workspace-update-agent-clis
 
-RUN chmod 0644 /etc/ssh/sshd_config_terminal_workspace /opt/terminal-workspace/codex-config.toml \
+RUN chmod 0644 \
+      /etc/ssh/sshd_config_terminal_workspace \
+      /etc/profile.d/terminal-workspace-motd.sh \
+      /opt/terminal-workspace/codex-config.toml \
+      /opt/terminal-workspace/version \
     && chmod 0755 \
       /usr/local/bin/terminal-workspace-tool-status \
       /usr/local/bin/terminal-workspace-entrypoint \

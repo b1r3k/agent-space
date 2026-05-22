@@ -5,7 +5,7 @@ This artifact builds a terminal-first Kubernetes workspace for long-running codi
 ## Build
 
 ```bash
-docker build -t terminal-workspace:latest terminal-workspace
+make build-docker-image
 ```
 
 Run the image smoke test:
@@ -13,6 +13,8 @@ Run the image smoke test:
 ```bash
 terminal-workspace/tests/image-smoke.sh
 ```
+
+The image version is read from `terminal-workspace/VERSION`. The initial prerelease is `v1.0.0-rc.1`, and the Makefile tags both `terminal-workspace:v1.0.0-rc.1` and `registry.cx-lab.com/muxsture/terminal-workspace:v1.0.0-rc.1` by default.
 
 ## Run Locally
 
@@ -46,6 +48,8 @@ Codex and OpenCode attempt a startup refresh into `/home/agent/.local` before SS
 ```bash
 terminal-workspace-tool-status
 ```
+
+Interactive login shells print a short MOTD with the Terminal Workspace image version, tmux version, and active Codex/OpenCode versions.
 
 Detach with `Ctrl-b d`, reconnect later over SSH, and attach with:
 

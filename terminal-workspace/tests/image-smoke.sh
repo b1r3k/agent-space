@@ -22,6 +22,14 @@ docker run --rm --entrypoint /bin/bash "${IMAGE}" -lc '
   test "$(getent passwd 1000 | cut -d: -f1)" = agent
   test -d /workspace
   test -d /home/agent
+  test "$(cat /opt/terminal-workspace/version)" = "v1.0.0-rc.1"
+  test -r /etc/profile.d/terminal-workspace-motd.sh
+
+  runuser -u agent -- bash -ilc "exit" >/tmp/terminal-workspace-motd.out 2>&1
+  grep -q "Terminal Workspace v1.0.0-rc.1" /tmp/terminal-workspace-motd.out
+  grep -q "tmux" /tmp/terminal-workspace-motd.out
+  grep -q "codex" /tmp/terminal-workspace-motd.out
+  grep -q "opencode" /tmp/terminal-workspace-motd.out
 
   for forbidden in claude-code-ui cloudcli chromium chromium-browser google-chrome Xvfb xvfb-run playwright; do
     if command -v "${forbidden}" >/dev/null 2>&1; then

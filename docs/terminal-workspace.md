@@ -16,11 +16,18 @@ It does not provide a dashboard, browser IDE, remote desktop, or in-pod browser 
 ## Build the Image
 
 ```bash
-docker build -t terminal-workspace:latest terminal-workspace
+make build-docker-image
 terminal-workspace/tests/image-smoke.sh
 ```
 
 The image smoke test confirms that `codex`, `opencode`, `gh`, `git`, `ssh`, `sshd`, and `tmux` are available, and that browser/UI commands are absent.
+
+Image releases use semver tags. The current initial prerelease is `v1.0.0-rc.1`, stored in `terminal-workspace/VERSION`. The Makefile builds both local and registry tags from that file:
+
+```bash
+make build-docker-image
+make publish-docker-image
+```
 
 ## Configure Secrets
 
@@ -87,6 +94,7 @@ terminal-workspace-tool-status
 ```
 
 The status output reports each tool independently, so a mixed state such as refreshed Codex with fallback OpenCode is expected and visible.
+Interactive login shells also print a short MOTD showing `Terminal Workspace`, the image version, `tmux`, Codex, and OpenCode versions.
 
 The default ConfigMap enables automatic refresh and targets latest packages:
 
@@ -99,6 +107,25 @@ TERMINAL_WORKSPACE_OPENCODE_VERSION=latest
 Set `TERMINAL_WORKSPACE_CLI_UPDATE_POLICY=disabled` to keep both tools on the image-baked fallback versions. Pin a temporary rollback or known-good release with `TERMINAL_WORKSPACE_CODEX_VERSION` or `TERMINAL_WORKSPACE_OPENCODE_VERSION`.
 
 Because refresh happens when each pod starts, two pods using the same image can run different Codex or OpenCode versions. Rebuild the image for base OS, Node/npm, SSHD, GitHub CLI, fallback CLI versions, or security updates; ordinary Codex/OpenCode freshness only needs a pod restart.
+
+For Flux image automation, use a semver policy that includes prereleases while this image is in the v1 release-candidate line:
+
+```yaml
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: terminal-workspace
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: terminal-workspace
+  filterTags:
+    pattern: '^v(?P<version>[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$'
+    extract: '$version'
+  policy:
+    semver:
+      range: '>=1.0.0-0 <2.0.0'
+```
 
 SSH agent forwarding and remote TCP forwarding are enabled by default for terminal workflows that need local SSH credentials or callbacks into local tools:
 

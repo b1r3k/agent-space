@@ -11,7 +11,7 @@ Codex and OpenCode refresh on startup into persisted user space when possible, w
 Start with:
 
 ```bash
-docker build -t terminal-workspace:latest terminal-workspace
+make build-docker-image
 terminal-workspace/tests/run-all.sh
 ```
 
