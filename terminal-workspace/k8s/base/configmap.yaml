@@ -9,6 +9,8 @@ data:
   AUTHORIZED_KEYS_FILE: /run/secrets/terminal-workspace/authorized_keys
   TERMINAL_WORKSPACE_EXPORT_ENV: BROWSERLESS_WS_ENDPOINT
   TERMINAL_WORKSPACE_CLI_UPDATE_POLICY: auto
+  TERMINAL_WORKSPACE_CLI_BIN_DIR: /usr/local/terminal-workspace/bin
+  TERMINAL_WORKSPACE_CLI_INSTALL_ROOT: /usr/local/share/terminal-workspace/clis
   TERMINAL_WORKSPACE_CODEX_VERSION: latest
   TERMINAL_WORKSPACE_OPENCODE_VERSION: latest
   TERMINAL_WORKSPACE_GIT_NAME: Terminal Workspace

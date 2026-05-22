@@ -19,11 +19,11 @@ flowchart LR
 
 The pod runs SSHD as the long-lived foreground service. Users connect over key-based SSH, start or attach tmux sessions, and run agent CLIs from the shell.
 
-The startup refresh runs as an agent-owned CLI refresh step after persisted home initialization and before SSHD starts. Refreshed Codex and OpenCode packages are installed under `/home/agent/.local/share/terminal-workspace`, and commands are linked from `/home/agent/.local/bin` only after validation; otherwise the image-baked fallback commands stay active. The `terminal-workspace-tool-status` command reports the selected source and version for each tool.
+The startup refresh runs as an agent-owned CLI refresh step after persisted home initialization and before SSHD starts. Refreshed Codex and OpenCode packages are installed under `/usr/local/share/terminal-workspace`, and commands are linked from `/usr/local/terminal-workspace/bin` only after validation; otherwise the image-baked fallback commands stay active. The `terminal-workspace-tool-status` command reports the selected source and version for each tool.
 
 ## State
 
-The Docker image advertises fine-grained volumes for updateable agent packages, selected command links, Codex/OpenCode/GitHub/SSH settings, terminal-workspace runtime state, and `/workspace`. The Kubernetes base keeps those home-scoped paths together on a `/home/agent` PVC and stores repositories on a separate `/workspace` PVC so credentials/config and working trees can be managed independently.
+The Docker image advertises volumes for `/home/agent`, `/usr/local/share/terminal-workspace`, `/usr/local/terminal-workspace/bin`, and `/workspace`. The Kubernetes base keeps deployment persistence simple with a `/home/agent` PVC for credentials/config and a `/workspace` PVC for working trees; refreshed CLI packages under `/usr/local` are agent-writable and refreshed on pod start unless an operator adds dedicated mounts for them.
 
 ## Networking
 

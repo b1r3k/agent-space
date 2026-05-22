@@ -95,18 +95,20 @@ run_helper() {
   local home_dir="$1"
   shift
 
-  mkdir -p "${home_dir}"
-  chmod 0777 "${home_dir}"
+  mkdir -p "${home_dir}" "${home_dir}-agent-bin" "${home_dir}-agent-tools"
+  chmod 0777 "${home_dir}" "${home_dir}-agent-bin" "${home_dir}-agent-tools"
 
   docker run --rm \
     --user agent \
     --entrypoint /bin/bash \
     -e HOME=/home/agent \
-    -e PATH="/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    -e PATH="/usr/local/terminal-workspace/bin:/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     -e TERMINAL_WORKSPACE_NPM_COMMAND=/tmp/fake-npm \
     -e FAKE_NPM_LOG=/home/agent/fake-npm.log \
     "$@" \
     -v "${home_dir}:/home/agent" \
+    -v "${home_dir}-agent-bin:/usr/local/terminal-workspace/bin" \
+    -v "${home_dir}-agent-tools:/usr/local/share/terminal-workspace" \
     -v "${tmpdir}/fake-npm:/tmp/fake-npm:ro" \
     "${IMAGE}" \
     -c 'terminal-workspace-update-agent-clis'
@@ -118,22 +120,29 @@ check_commands() {
   shift
   shift
 
+  mkdir -p "${home_dir}" "${home_dir}-agent-bin" "${home_dir}-agent-tools"
+  chmod 0777 "${home_dir}" "${home_dir}-agent-bin" "${home_dir}-agent-tools"
+
   if ! docker run --rm \
     --user agent \
     --entrypoint /bin/bash \
     -e HOME=/home/agent \
-    -e PATH="/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    -e PATH="/usr/local/terminal-workspace/bin:/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     -v "${home_dir}:/home/agent" \
+    -v "${home_dir}-agent-bin:/usr/local/terminal-workspace/bin" \
+    -v "${home_dir}-agent-tools:/usr/local/share/terminal-workspace" \
     "${IMAGE}" \
     -c "${command}"; then
     docker run --rm \
       --user agent \
       --entrypoint /bin/bash \
       -e HOME=/home/agent \
-      -e PATH="/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+      -e PATH="/usr/local/terminal-workspace/bin:/home/agent/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
       -v "${home_dir}:/home/agent" \
+      -v "${home_dir}-agent-bin:/usr/local/terminal-workspace/bin" \
+      -v "${home_dir}-agent-tools:/usr/local/share/terminal-workspace" \
       "${IMAGE}" \
-      -c 'printf "PATH=%s\n" "$PATH" >&2; ls -l "$HOME/.local/bin" >&2 || true; ls -l "$HOME/.local/share/terminal-workspace/clis/codex/bin" "$HOME/.local/share/terminal-workspace/clis/opencode/bin" >&2 || true; command -v codex >&2 || true; command -v opencode >&2 || true'
+      -c 'printf "PATH=%s\n" "$PATH" >&2; ls -l /usr/local/terminal-workspace/bin >&2 || true; ls -l /usr/local/share/terminal-workspace/clis/codex/bin /usr/local/share/terminal-workspace/clis/opencode/bin >&2 || true; command -v codex >&2 || true; command -v opencode >&2 || true'
     exit 1
   fi
 }
@@ -153,8 +162,8 @@ success_home="${tmpdir}/success-home"
 run_helper "${success_home}" -e FAKE_NPM_MODE=success
 assert_status "${success_home}" $'codex\trefreshed\tok\tlatest\tcodex fake latest'
 assert_status "${success_home}" $'opencode\trefreshed\tok\tlatest\topencode fake latest'
-check_commands "${success_home}" 'test "$(command -v codex)" = "$HOME/.local/bin/codex"'
-check_commands "${success_home}" 'test "$(command -v opencode)" = "$HOME/.local/bin/opencode"'
+check_commands "${success_home}" 'test "$(command -v codex)" = "/usr/local/terminal-workspace/bin/codex"'
+check_commands "${success_home}" 'test "$(command -v opencode)" = "/usr/local/terminal-workspace/bin/opencode"'
 check_commands "${success_home}" 'codex --version | grep -q "codex fake latest"'
 check_commands "${success_home}" 'opencode --version | grep -q "opencode fake latest"'
 check_commands "${success_home}" 'terminal-workspace-tool-status | grep -q "codex.*source=refreshed.*status=ok.*target=latest"'
@@ -164,8 +173,8 @@ failure_home="${tmpdir}/failure-home"
 run_helper "${failure_home}" -e FAKE_NPM_MODE=fail
 assert_status "${failure_home}" $'codex\tfallback\tinstall_failed\tlatest'
 assert_status "${failure_home}" $'opencode\tfallback\tinstall_failed\tlatest'
-check_commands "${failure_home}" 'test "$(command -v codex)" != "$HOME/.local/bin/codex" && codex --version >/dev/null'
-check_commands "${failure_home}" 'test "$(command -v opencode)" != "$HOME/.local/bin/opencode" && opencode --version >/dev/null'
+check_commands "${failure_home}" 'test "$(command -v codex)" != "/usr/local/terminal-workspace/bin/codex" && codex --version >/dev/null'
+check_commands "${failure_home}" 'test "$(command -v opencode)" != "/usr/local/terminal-workspace/bin/opencode" && opencode --version >/dev/null'
 check_commands "${failure_home}" 'terminal-workspace-tool-status | grep -q "codex.*source=fallback.*status=install_failed.*target=latest"'
 check_commands "${failure_home}" 'terminal-workspace-tool-status | grep -q "opencode.*source=fallback.*status=install_failed.*target=latest"'
 
@@ -173,14 +182,14 @@ broken_home="${tmpdir}/broken-home"
 run_helper "${broken_home}" -e FAKE_NPM_MODE=broken-opencode
 assert_status "${broken_home}" $'codex\trefreshed\tok\tlatest\tcodex fake latest'
 assert_status "${broken_home}" $'opencode\tfallback\tvalidation_failed\tlatest'
-check_commands "${broken_home}" 'test "$(command -v opencode)" != "$HOME/.local/bin/opencode" && opencode --version >/dev/null'
+check_commands "${broken_home}" 'test "$(command -v opencode)" != "/usr/local/terminal-workspace/bin/opencode" && opencode --version >/dev/null'
 
 mixed_home="${tmpdir}/mixed-home"
 run_helper "${mixed_home}" -e FAKE_NPM_MODE=mixed
 assert_status "${mixed_home}" $'codex\trefreshed\tok\tlatest\tcodex fake latest'
 assert_status "${mixed_home}" $'opencode\tfallback\tinstall_failed\tlatest'
 check_commands "${mixed_home}" 'codex --version | grep -q "codex fake latest"'
-check_commands "${mixed_home}" 'test "$(command -v opencode)" != "$HOME/.local/bin/opencode" && opencode --version >/dev/null'
+check_commands "${mixed_home}" 'test "$(command -v opencode)" != "/usr/local/terminal-workspace/bin/opencode" && opencode --version >/dev/null'
 check_commands "${mixed_home}" 'terminal-workspace-tool-status | grep -q "codex.*source=refreshed.*status=ok.*target=latest"'
 check_commands "${mixed_home}" 'terminal-workspace-tool-status | grep -q "opencode.*source=fallback.*status=install_failed.*target=latest"'
 
@@ -201,8 +210,8 @@ run_helper "${disabled_home}" \
 assert_status "${disabled_home}" $'codex\tfallback\tdisabled\tlatest'
 assert_status "${disabled_home}" $'opencode\tfallback\tdisabled\tlatest'
 test ! -e "${disabled_home}/fake-npm.log"
-check_commands "${disabled_home}" 'test "$(command -v codex)" != "$HOME/.local/bin/codex" && codex --version >/dev/null'
-check_commands "${disabled_home}" 'test "$(command -v opencode)" != "$HOME/.local/bin/opencode" && opencode --version >/dev/null'
+check_commands "${disabled_home}" 'test "$(command -v codex)" != "/usr/local/terminal-workspace/bin/codex" && codex --version >/dev/null'
+check_commands "${disabled_home}" 'test "$(command -v opencode)" != "/usr/local/terminal-workspace/bin/opencode" && opencode --version >/dev/null'
 check_commands "${disabled_home}" 'terminal-workspace-tool-status | grep -q "codex.*source=fallback.*status=disabled.*target=latest"'
 check_commands "${disabled_home}" 'terminal-workspace-tool-status | grep -q "opencode.*source=fallback.*status=disabled.*target=latest"'
 

@@ -33,6 +33,6 @@ Post-deploy monitoring and validation:
 
 - Watch pod logs for `terminal-workspace cli-update`, `using refreshed`, `using fallback`, `install failed`, `validation failed`, and `starting SSHD`.
 - Healthy signals: pod reaches ready state, SSH connects, `terminal-workspace-tool-status` reports source/version for both tools, and `codex --version` / `opencode --version` run in SSH and tmux sessions.
-- Failure signals: repeated fallback from registry/network failures, validation failures for latest packages, missing status file, SSH readiness failure, or unexpected command paths outside `/home/agent/.local/bin` and `/usr/local/bin`.
+- Failure signals: repeated fallback from registry/network failures, validation failures for latest packages, missing status file, SSH readiness failure, or unexpected command paths outside `/usr/local/terminal-workspace/bin` and `/usr/local/bin`.
 - Rollback/mitigation: set `TERMINAL_WORKSPACE_CLI_UPDATE_POLICY=disabled` or pin `TERMINAL_WORKSPACE_CODEX_VERSION` / `TERMINAL_WORKSPACE_OPENCODE_VERSION`, then restart the pod.
 - Validation window: first pod start after deployment and first restart with retained home PVC.

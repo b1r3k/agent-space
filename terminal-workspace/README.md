@@ -30,13 +30,9 @@ Start the container:
 docker run -d --name terminal-workspace \
   -p 127.0.0.1:2222:2222 \
   -e AUTHORIZED_KEYS="$(cat ./terminal-workspace-key.pub)" \
-  -v terminal-workspace-codex:/home/agent/.codex \
-  -v terminal-workspace-gh:/home/agent/.config/gh \
-  -v terminal-workspace-opencode:/home/agent/.config/opencode \
-  -v terminal-workspace-agent-bin:/home/agent/.local/bin \
-  -v terminal-workspace-agent-tools:/home/agent/.local/share/terminal-workspace \
-  -v terminal-workspace-ssh:/home/agent/.ssh \
-  -v terminal-workspace-state:/home/agent/.terminal-workspace \
+  -v terminal-workspace-home:/home/agent \
+  -v terminal-workspace-agent-bin:/usr/local/terminal-workspace/bin \
+  -v terminal-workspace-agent-tools:/usr/local/share/terminal-workspace \
   -v terminal-workspace-data:/workspace \
   terminal-workspace:latest
 ```
@@ -49,7 +45,7 @@ tmux new -s codex
 tmux new -s opencode
 ```
 
-The Dockerfile declares volumes for the updateable agent package tree, selected command links, agent-specific settings, SSH state, runtime status, and `/workspace`. Codex and OpenCode attempt a startup refresh into `/home/agent/.local/share/terminal-workspace` before SSHD starts, then link selected commands from `/home/agent/.local/bin`. The image-baked fallback commands remain available when refresh fails. Check the selected versions and sources with:
+The Dockerfile declares volumes for the updateable agent package tree, selected command links, home settings/state, and `/workspace`. Codex and OpenCode attempt a startup refresh into `/usr/local/share/terminal-workspace` before SSHD starts, then link selected commands from `/usr/local/terminal-workspace/bin`. The image-baked fallback commands remain available when refresh fails. Check the selected versions and sources with:
 
 ```bash
 terminal-workspace-tool-status
@@ -67,8 +63,10 @@ tmux attach -t codex
 
 The base manifests create one StatefulSet, one private ClusterIP Service, a ConfigMap, and two persistent volume claims:
 
-- `/home/agent` stores SSH config, GitHub CLI auth, Codex config, OpenCode config, shell config, updateable agent package state, and other home state.
+- `/home/agent` stores SSH config, GitHub CLI auth, Codex config, OpenCode config, shell config, and other home state.
 - `/workspace` stores cloned repositories and project files.
+
+The Kubernetes base keeps the deployment manifest simple with only those home/workspace PVCs. The agent CLI refresh tree is agent-writable under `/usr/local/share/terminal-workspace` and refreshes when the pod starts.
 
 Prepare a real Secret named `terminal-workspace-secrets` before applying the manifests. `k8s/base/secret.example.yaml` is a template only and is not part of the default kustomization.
 

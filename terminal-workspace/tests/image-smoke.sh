@@ -18,13 +18,9 @@ import sys
 
 volumes = set((json.loads(sys.argv[1]) or {}).keys())
 expected = {
-    "/home/agent/.codex",
-    "/home/agent/.config/gh",
-    "/home/agent/.config/opencode",
-    "/home/agent/.local/bin",
-    "/home/agent/.local/share/terminal-workspace",
-    "/home/agent/.ssh",
-    "/home/agent/.terminal-workspace",
+    "/home/agent",
+    "/usr/local/share/terminal-workspace",
+    "/usr/local/terminal-workspace/bin",
     "/workspace",
 }
 missing = sorted(expected.difference(volumes))
@@ -43,6 +39,8 @@ docker run --rm --entrypoint /bin/bash "${IMAGE}" -lc '
   test "$(getent passwd 1000 | cut -d: -f1)" = agent
   test -d /workspace
   test -d /home/agent
+  runuser -u agent -- test -w /usr/local/share/terminal-workspace
+  runuser -u agent -- test -w /usr/local/terminal-workspace/bin
   test "$(cat /opt/terminal-workspace/version)" = "v1.0.0-rc.1"
   test -r /etc/profile.d/terminal-workspace-motd.sh
 

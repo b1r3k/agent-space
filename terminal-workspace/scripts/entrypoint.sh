@@ -53,6 +53,7 @@ initialize_directories() {
 
   install -d -m 0700 -o "${WORKSPACE_USER}" -g "${WORKSPACE_USER}" "${WORKSPACE_HOME}/.ssh"
   install -d -m 0755 -o "${WORKSPACE_USER}" -g "${WORKSPACE_USER}" "${WORKSPACE_HOME}/.config"
+  install -d -m 0755 -o "${WORKSPACE_USER}" -g "${WORKSPACE_USER}" "${CLI_BIN_DIR}" "${CLI_INSTALL_ROOT}"
 }
 
 install_authorized_keys() {
@@ -92,12 +93,16 @@ install_authorized_keys() {
 
 write_runtime_profile() {
   local profile=/etc/profile.d/terminal-workspace.sh
+  local tool_bin="${CLI_BIN_DIR}"
   local user_bin="${WORKSPACE_HOME}/.local/bin"
 
   {
     printf 'case ":${PATH}:" in *":%s:"*) ;; *) export PATH=%s:${PATH} ;; esac\n' \
       "$(quote_for_shell "${user_bin}")" \
       "$(quote_for_shell "${user_bin}")"
+    printf 'case ":${PATH}:" in *":%s:"*) ;; *) export PATH=%s:${PATH} ;; esac\n' \
+      "$(quote_for_shell "${tool_bin}")" \
+      "$(quote_for_shell "${tool_bin}")"
     printf 'export WORKSPACE=%s\n' "$(quote_for_shell "${WORKSPACE_DIR}")"
     printf 'export WORKSPACE_DIR=%s\n' "$(quote_for_shell "${WORKSPACE_DIR}")"
     printf 'export WORKSPACE_HOME=%s\n' "$(quote_for_shell "${WORKSPACE_HOME}")"
@@ -139,6 +144,7 @@ run_bootstrap() {
     env \
     HOME="${WORKSPACE_HOME}" \
     WORKSPACE_DIR="${WORKSPACE_DIR}" \
+    TERMINAL_WORKSPACE_CLI_BIN_DIR="${CLI_BIN_DIR}" \
     TERMINAL_WORKSPACE_GIT_NAME="${TERMINAL_WORKSPACE_GIT_NAME:-}" \
     TERMINAL_WORKSPACE_GIT_EMAIL="${TERMINAL_WORKSPACE_GIT_EMAIL:-}" \
     /usr/local/bin/terminal-workspace-bootstrap
@@ -148,12 +154,14 @@ run_cli_update() {
   if ! runuser -u "${WORKSPACE_USER}" -- \
     env \
     HOME="${WORKSPACE_HOME}" \
-    PATH="${WORKSPACE_HOME}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    PATH="${CLI_BIN_DIR}:${WORKSPACE_HOME}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     TERMINAL_WORKSPACE_CLI_UPDATE_POLICY="${TERMINAL_WORKSPACE_CLI_UPDATE_POLICY:-auto}" \
     TERMINAL_WORKSPACE_CODEX_VERSION="${TERMINAL_WORKSPACE_CODEX_VERSION:-latest}" \
     TERMINAL_WORKSPACE_OPENCODE_VERSION="${TERMINAL_WORKSPACE_OPENCODE_VERSION:-latest}" \
     TERMINAL_WORKSPACE_CLI_UPDATE_TIMEOUT_SECONDS="${TERMINAL_WORKSPACE_CLI_UPDATE_TIMEOUT_SECONDS:-180}" \
     TERMINAL_WORKSPACE_NPM_COMMAND="${TERMINAL_WORKSPACE_NPM_COMMAND:-npm}" \
+    TERMINAL_WORKSPACE_CLI_BIN_DIR="${CLI_BIN_DIR}" \
+    TERMINAL_WORKSPACE_CLI_INSTALL_ROOT="${CLI_INSTALL_ROOT}" \
     /usr/local/bin/terminal-workspace-update-agent-clis; then
     log "CLI refresh helper failed unexpectedly; continuing so SSHD can start with image fallback commands"
   fi
@@ -162,6 +170,8 @@ run_cli_update() {
 WORKSPACE_USER="${WORKSPACE_USER:-agent}"
 WORKSPACE_HOME="${WORKSPACE_HOME:-/home/${WORKSPACE_USER}}"
 WORKSPACE_DIR="${WORKSPACE_DIR:-/workspace}"
+CLI_BIN_DIR="${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/terminal-workspace/bin}"
+CLI_INSTALL_ROOT="${TERMINAL_WORKSPACE_CLI_INSTALL_ROOT:-/usr/local/share/terminal-workspace/clis}"
 AUTHORIZED_KEYS_FILE="${AUTHORIZED_KEYS_FILE:-/run/secrets/terminal-workspace/authorized_keys}"
 BROWSERLESS_WS_ENDPOINT="${BROWSERLESS_WS_ENDPOINT:-}"
 

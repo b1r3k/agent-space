@@ -9,6 +9,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     WORKSPACE_USER=agent \
     WORKSPACE_HOME=/home/agent \
     WORKSPACE_DIR=/workspace \
+    TERMINAL_WORKSPACE_CLI_BIN_DIR=/usr/local/terminal-workspace/bin \
+    TERMINAL_WORKSPACE_CLI_INSTALL_ROOT=/usr/local/share/terminal-workspace/clis \
     AUTHORIZED_KEYS_FILE=/run/secrets/terminal-workspace/authorized_keys \
     TERM=xterm-256color \
     SHELL=/bin/bash
@@ -86,17 +88,24 @@ RUN USERNAME=agent \
     else \
       useradd --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash "${USERNAME}"; \
     fi \
-    && install -d -m 0755 /workspace /run/sshd /var/run/sshd /opt/terminal-workspace \
+    && install -d -m 0755 \
+      /workspace \
+      /run/sshd \
+      /var/run/sshd \
+      /opt/terminal-workspace \
+      /usr/local/terminal-workspace/bin \
+      /usr/local/share/terminal-workspace/clis \
     && install -d -m 0700 "/home/${USERNAME}/.ssh" \
     && install -d -m 0755 \
       "/home/${USERNAME}/.codex" \
       "/home/${USERNAME}/.config/gh" \
       "/home/${USERNAME}/.config/opencode" \
       "/home/${USERNAME}/.local/bin" \
-      "/home/${USERNAME}/.local/share/terminal-workspace" \
       "/home/${USERNAME}/.terminal-workspace" \
     && chown -R "${USERNAME}:${USERNAME}" \
       "/home/${USERNAME}" \
+      /usr/local/terminal-workspace \
+      /usr/local/share/terminal-workspace \
       /workspace \
     && passwd -d "${USERNAME}" \
     && chage -I -1 -m 0 -M 99999 -E -1 "${USERNAME}"
@@ -125,7 +134,7 @@ WORKDIR /workspace
 
 EXPOSE 2222
 
-VOLUME ["/home/agent/.codex", "/home/agent/.config/gh", "/home/agent/.config/opencode", "/home/agent/.local/bin", "/home/agent/.local/share/terminal-workspace", "/home/agent/.ssh", "/home/agent/.terminal-workspace", "/workspace"]
+VOLUME ["/home/agent", "/usr/local/share/terminal-workspace", "/usr/local/terminal-workspace/bin", "/workspace"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD pgrep -x sshd >/dev/null || exit 1

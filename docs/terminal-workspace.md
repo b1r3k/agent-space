@@ -8,7 +8,7 @@ The terminal workspace is a separate image and Kubernetes artifact for SSH and t
 - tmux for persistent terminal sessions
 - Codex and OpenCode installed through npm
 - GitHub CLI, git, git-lfs, build tools, Python basics, jq, ripgrep, rsync, editors, and shell utilities
-- Persistent agent settings, updateable agent packages, and `/workspace` mounts
+- Persistent `/home/agent` settings and `/workspace` mounts, plus agent-writable update paths under `/usr/local`
 - Kubernetes manifests for a single-replica StatefulSet and private SSH Service
 
 It does not provide a dashboard, browser IDE, remote desktop, or in-pod browser runtime.
@@ -31,10 +31,9 @@ make publish-docker-image
 
 The Dockerfile declares durable volume paths as image metadata:
 
-- `/home/agent/.local/share/terminal-workspace` stores updateable npm package installs for agent CLIs.
-- `/home/agent/.local/bin` stores the selected command links for refreshed CLIs.
-- `/home/agent/.codex`, `/home/agent/.config/opencode`, `/home/agent/.config/gh`, and `/home/agent/.ssh` store agent and CLI settings.
-- `/home/agent/.terminal-workspace` stores terminal-workspace runtime state such as tool status.
+- `/home/agent` stores agent settings, SSH files, CLI auth/config, shell config, and terminal-workspace runtime state.
+- `/usr/local/share/terminal-workspace` stores updateable npm package installs for agent CLIs.
+- `/usr/local/terminal-workspace/bin` stores the selected command links for refreshed CLIs.
 - `/workspace` stores cloned repositories and project files.
 
 ## Configure Secrets
@@ -77,6 +76,8 @@ The StatefulSet creates two PVCs:
 - `home-terminal-workspace-0` for `/home/agent`
 - `workspace-terminal-workspace-0` for `/workspace`
 
+The base manifest intentionally keeps Kubernetes persistence to those two PVCs. Refreshed agent CLI packages live under agent-writable `/usr/local` paths and are refreshed on pod start. Operators who want to persist those paths separately can add mounts for `/usr/local/share/terminal-workspace` and `/usr/local/terminal-workspace/bin`.
+
 The Service is `ClusterIP` by default:
 
 ```bash
@@ -93,7 +94,7 @@ Do not expose SSH publicly without a deliberate access layer such as a VPN, bast
 
 ## Codex and OpenCode Refresh
 
-At startup, the workspace attempts to refresh Codex and OpenCode from npm into the persisted `/home/agent/.local/share/terminal-workspace` tree. Selected commands are linked from `/home/agent/.local/bin`. SSHD still starts if the registry is unavailable, an install fails, or validation fails. In those cases the image-baked fallback command remains later in `PATH`.
+At startup, the workspace attempts to refresh Codex and OpenCode from npm into `/usr/local/share/terminal-workspace`. Selected commands are linked from `/usr/local/terminal-workspace/bin`, which appears before the image-baked fallback commands in `PATH`. SSHD still starts if the registry is unavailable, an install fails, or validation fails. In those cases the image-baked fallback command remains later in `PATH`.
 
 Check the active source and version after connecting:
 

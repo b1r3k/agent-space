@@ -150,6 +150,6 @@ unset TERMINAL_WORKSPACE_EXPORT_ENV
 port="$(docker port "${cid}" 2222/tcp | sed -E 's/.*:([0-9]+)$/\1/')"
 wait_for_ssh "${port}"
 ssh_command "${port}" 'test -f "$HOME/.config/gh/hosts.yml" && test -f "$HOME/.config/opencode/persisted" && test -f /workspace/repo/README.md && test -d /workspace/repo/.git'
-ssh_command "${port}" 'test -z "${BROWSERLESS_WS_ENDPOINT:-}" && test "$(command -v codex)" = "$HOME/.local/bin/codex" && test "$(command -v opencode)" = "$HOME/.local/bin/opencode"'
+ssh_command "${port}" 'test -z "${BROWSERLESS_WS_ENDPOINT:-}" && test "$(command -v codex)" = "/usr/local/terminal-workspace/bin/codex" && test "$(command -v opencode)" = "/usr/local/terminal-workspace/bin/opencode"'
 ssh_command "${port}" 'terminal-workspace-tool-status | grep -q "codex.*source=refreshed" && terminal-workspace-tool-status | grep -q "opencode.*source=refreshed"'
 ssh_command "${port}" 'bash -lc '"'"'test "$OPENAI_API_KEY" = runtime-secret && test "$(stat -c %a /run/terminal-workspace/env)" = 600 && ! grep -q runtime-secret /etc/profile.d/terminal-workspace.sh'"'"''
