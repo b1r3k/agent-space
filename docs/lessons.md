@@ -1,5 +1,11 @@
 # Lessons
 
+## Terminal Workspace Image Volumes Are Part of the Contract
+
+- Use Dockerfile `VOLUME` directives to document durable terminal-workspace state, not only runtime docs.
+- Keep updateable agent npm packages in `/home/agent/.local/share/terminal-workspace` and selected CLI links in `/home/agent/.local/bin`.
+- Prefer separate image volumes for agent settings/config directories such as `.codex`, `.config/opencode`, `.config/gh`, `.ssh`, and `.terminal-workspace` instead of advertising only one broad `/home/agent` volume.
+
 ## Kubernetes Validation Requires the Talos/Tailscale Kubeconfig
 
 - Use `KUBECONFIG=/home/lukasz/workspace/blogs-websites/devops/talos/talos-tailscale/.kube/config` for Kubernetes commands in this workspace.

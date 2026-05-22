@@ -8,7 +8,7 @@ The terminal workspace is a separate image and Kubernetes artifact for SSH and t
 - tmux for persistent terminal sessions
 - Codex and OpenCode installed through npm
 - GitHub CLI, git, git-lfs, build tools, Python basics, jq, ripgrep, rsync, editors, and shell utilities
-- Persistent `/home/agent` and `/workspace` mounts
+- Persistent agent settings, updateable agent packages, and `/workspace` mounts
 - Kubernetes manifests for a single-replica StatefulSet and private SSH Service
 
 It does not provide a dashboard, browser IDE, remote desktop, or in-pod browser runtime.
@@ -28,6 +28,14 @@ Image releases use semver tags. The current initial prerelease is `v1.0.0-rc.1`,
 make build-docker-image
 make publish-docker-image
 ```
+
+The Dockerfile declares durable volume paths as image metadata:
+
+- `/home/agent/.local/share/terminal-workspace` stores updateable npm package installs for agent CLIs.
+- `/home/agent/.local/bin` stores the selected command links for refreshed CLIs.
+- `/home/agent/.codex`, `/home/agent/.config/opencode`, `/home/agent/.config/gh`, and `/home/agent/.ssh` store agent and CLI settings.
+- `/home/agent/.terminal-workspace` stores terminal-workspace runtime state such as tool status.
+- `/workspace` stores cloned repositories and project files.
 
 ## Configure Secrets
 
@@ -85,7 +93,7 @@ Do not expose SSH publicly without a deliberate access layer such as a VPN, bast
 
 ## Codex and OpenCode Refresh
 
-At startup, the workspace attempts to refresh Codex and OpenCode from npm into the persisted `/home/agent/.local` tree. SSHD still starts if the registry is unavailable, an install fails, or validation fails. In those cases the image-baked fallback command remains later in `PATH`.
+At startup, the workspace attempts to refresh Codex and OpenCode from npm into the persisted `/home/agent/.local/share/terminal-workspace` tree. Selected commands are linked from `/home/agent/.local/bin`. SSHD still starts if the registry is unavailable, an install fails, or validation fails. In those cases the image-baked fallback command remains later in `PATH`.
 
 Check the active source and version after connecting:
 
@@ -173,7 +181,7 @@ tmux new -s opencode
 opencode
 ```
 
-Both sessions share `/workspace` and the same persisted home configuration. Use normal git branches, worktrees, or separate repository directories when running agents in parallel against the same codebase.
+Both sessions share `/workspace` and the same persisted agent configuration. Use normal git branches, worktrees, or separate repository directories when running agents in parallel against the same codebase.
 
 ## Clone and Work on GitHub Repositories
 

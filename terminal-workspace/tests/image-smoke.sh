@@ -11,6 +11,27 @@ fi
 
 docker build -t "${IMAGE}" "${ROOT_DIR}/terminal-workspace"
 
+volumes_json="$(docker image inspect "${IMAGE}" --format '{{json .Config.Volumes}}')"
+python3 - "${volumes_json}" <<'PY'
+import json
+import sys
+
+volumes = set((json.loads(sys.argv[1]) or {}).keys())
+expected = {
+    "/home/agent/.codex",
+    "/home/agent/.config/gh",
+    "/home/agent/.config/opencode",
+    "/home/agent/.local/bin",
+    "/home/agent/.local/share/terminal-workspace",
+    "/home/agent/.ssh",
+    "/home/agent/.terminal-workspace",
+    "/workspace",
+}
+missing = sorted(expected.difference(volumes))
+if missing:
+    raise SystemExit(f"missing declared image volumes: {missing}")
+PY
+
 docker run --rm --entrypoint /bin/bash "${IMAGE}" -lc '
   set -euo pipefail
 
