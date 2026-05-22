@@ -19,11 +19,11 @@ flowchart LR
 
 The pod runs SSHD as the long-lived foreground service. Users connect over key-based SSH, start or attach tmux sessions, and run agent CLIs from the shell.
 
-The startup refresh runs as an agent-owned CLI refresh step after persisted home initialization and before SSHD starts. Refreshed Codex and OpenCode packages are installed under `/usr/local/share/terminal-workspace`, and commands are linked from `/usr/local/terminal-workspace/bin` only after validation; otherwise the image-baked fallback commands stay active. The `terminal-workspace-tool-status` command reports the selected source and version for each tool.
+The startup refresh runs as an agent-owned CLI refresh step after persisted home initialization and before SSHD starts. Refreshed Codex and OpenCode packages are installed under `/usr/local/share/terminal-workspace`, and commands are linked from `/usr/local/share/terminal-workspace/bin` only after validation; otherwise the image-baked fallback commands stay active. The `terminal-workspace-tool-status` command reports the selected source and version for each tool.
 
 ## State
 
-The Docker image advertises volumes for `/home/agent`, `/usr/local/share/terminal-workspace`, `/usr/local/terminal-workspace/bin`, and `/workspace`. The Kubernetes base keeps deployment persistence simple with a `/home/agent` PVC for credentials/config and a `/workspace` PVC for working trees; refreshed CLI packages under `/usr/local` are agent-writable and refreshed on pod start unless an operator adds dedicated mounts for them.
+The Docker image advertises volumes for `/home/agent`, `/usr/local/share/terminal-workspace`, and `/workspace`. The Kubernetes base keeps deployment persistence simple with a `/home/agent` PVC for credentials/config and a `/workspace` PVC for working trees; refreshed CLI packages and selected command links under `/usr/local/share/terminal-workspace` are agent-writable and refreshed on pod start unless an operator adds a dedicated mount for that update tree.
 
 ## Networking
 

@@ -48,7 +48,7 @@ assert service["spec"]["ports"][0]["port"] == 2222
 configmap = by_kind["ConfigMap"]
 config = configmap["data"]
 assert config["TERMINAL_WORKSPACE_CLI_UPDATE_POLICY"] == "auto"
-assert config["TERMINAL_WORKSPACE_CLI_BIN_DIR"] == "/usr/local/terminal-workspace/bin"
+assert config["TERMINAL_WORKSPACE_CLI_BIN_DIR"] == "/usr/local/share/terminal-workspace/bin"
 assert config["TERMINAL_WORKSPACE_CLI_INSTALL_ROOT"] == "/usr/local/share/terminal-workspace/clis"
 assert config["TERMINAL_WORKSPACE_CODEX_VERSION"] == "latest"
 assert config["TERMINAL_WORKSPACE_OPENCODE_VERSION"] == "latest"

@@ -170,7 +170,7 @@ run_cli_update() {
 WORKSPACE_USER="${WORKSPACE_USER:-agent}"
 WORKSPACE_HOME="${WORKSPACE_HOME:-/home/${WORKSPACE_USER}}"
 WORKSPACE_DIR="${WORKSPACE_DIR:-/workspace}"
-CLI_BIN_DIR="${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/terminal-workspace/bin}"
+CLI_BIN_DIR="${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/share/terminal-workspace/bin}"
 CLI_INSTALL_ROOT="${TERMINAL_WORKSPACE_CLI_INSTALL_ROOT:-/usr/local/share/terminal-workspace/clis}"
 AUTHORIZED_KEYS_FILE="${AUTHORIZED_KEYS_FILE:-/run/secrets/terminal-workspace/authorized_keys}"
 BROWSERLESS_WS_ENDPOINT="${BROWSERLESS_WS_ENDPOINT:-}"

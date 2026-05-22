@@ -20,7 +20,6 @@ volumes = set((json.loads(sys.argv[1]) or {}).keys())
 expected = {
     "/home/agent",
     "/usr/local/share/terminal-workspace",
-    "/usr/local/terminal-workspace/bin",
     "/workspace",
 }
 missing = sorted(expected.difference(volumes))
@@ -40,7 +39,7 @@ docker run --rm --entrypoint /bin/bash "${IMAGE}" -lc '
   test -d /workspace
   test -d /home/agent
   runuser -u agent -- test -w /usr/local/share/terminal-workspace
-  runuser -u agent -- test -w /usr/local/terminal-workspace/bin
+  runuser -u agent -- test -w /usr/local/share/terminal-workspace/bin
   test "$(cat /opt/terminal-workspace/version)" = "v1.0.0-rc.1"
   test -r /etc/profile.d/terminal-workspace-motd.sh
 

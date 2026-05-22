@@ -18,7 +18,7 @@ AllowTcpForwarding remote
 GatewayPorts no
 PermitTunnel no
 PermitUserEnvironment no
-SetEnv PATH=/usr/local/terminal-workspace/bin:/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
+SetEnv PATH=/usr/local/share/terminal-workspace/bin:/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
 
 ClientAliveInterval 60
 ClientAliveCountMax 3

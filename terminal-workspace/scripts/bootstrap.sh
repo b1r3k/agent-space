@@ -52,8 +52,8 @@ case ":${PATH}:" in
   *) export PATH="${HOME}/.local/bin:${PATH}" ;;
 esac
 case ":${PATH}:" in
-  *":${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/terminal-workspace/bin}:"*) ;;
-  *) export PATH="${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/terminal-workspace/bin}:${PATH}" ;;
+  *":${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/share/terminal-workspace/bin}:"*) ;;
+  *) export PATH="${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/share/terminal-workspace/bin}:${PATH}" ;;
 esac
 
 if [ -r /run/terminal-workspace/env ]; then
@@ -76,8 +76,8 @@ case ":${PATH}:" in
   *) export PATH="${HOME}/.local/bin:${PATH}" ;;
 esac
 case ":${PATH}:" in
-  *":${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/terminal-workspace/bin}:"*) ;;
-  *) export PATH="${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/terminal-workspace/bin}:${PATH}" ;;
+  *":${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/share/terminal-workspace/bin}:"*) ;;
+  *) export PATH="${TERMINAL_WORKSPACE_CLI_BIN_DIR:-/usr/local/share/terminal-workspace/bin}:${PATH}" ;;
 esac
 
 if [ -r /run/terminal-workspace/env ]; then

@@ -163,9 +163,9 @@ assert_command_source() {
   local source="$3"
 
   if [[ "${source}" == "refreshed" ]]; then
-    ssh_command "${port}" "test \"\$(command -v ${tool})\" = \"/usr/local/terminal-workspace/bin/${tool}\" && ${tool} --version >/dev/null"
+    ssh_command "${port}" "test \"\$(command -v ${tool})\" = \"/usr/local/share/terminal-workspace/bin/${tool}\" && ${tool} --version >/dev/null"
   else
-    ssh_command "${port}" "test \"\$(command -v ${tool})\" != \"/usr/local/terminal-workspace/bin/${tool}\" && ${tool} --version >/dev/null"
+    ssh_command "${port}" "test \"\$(command -v ${tool})\" != \"/usr/local/share/terminal-workspace/bin/${tool}\" && ${tool} --version >/dev/null"
   fi
 }
 

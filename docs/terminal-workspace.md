@@ -32,8 +32,7 @@ make publish-docker-image
 The Dockerfile declares durable volume paths as image metadata:
 
 - `/home/agent` stores agent settings, SSH files, CLI auth/config, shell config, and terminal-workspace runtime state.
-- `/usr/local/share/terminal-workspace` stores updateable npm package installs for agent CLIs.
-- `/usr/local/terminal-workspace/bin` stores the selected command links for refreshed CLIs.
+- `/usr/local/share/terminal-workspace` stores updateable npm package installs for agent CLIs and selected command links in its `bin` subdirectory.
 - `/workspace` stores cloned repositories and project files.
 
 ## Configure Secrets
@@ -76,7 +75,7 @@ The StatefulSet creates two PVCs:
 - `home-terminal-workspace-0` for `/home/agent`
 - `workspace-terminal-workspace-0` for `/workspace`
 
-The base manifest intentionally keeps Kubernetes persistence to those two PVCs. Refreshed agent CLI packages live under agent-writable `/usr/local` paths and are refreshed on pod start. Operators who want to persist those paths separately can add mounts for `/usr/local/share/terminal-workspace` and `/usr/local/terminal-workspace/bin`.
+The base manifest intentionally keeps Kubernetes persistence to those two PVCs. Refreshed agent CLI packages live under agent-writable `/usr/local/share/terminal-workspace` and are refreshed on pod start. Operators who want to persist the update tree separately can add one mount for `/usr/local/share/terminal-workspace`.
 
 The Service is `ClusterIP` by default:
 
@@ -94,7 +93,7 @@ Do not expose SSH publicly without a deliberate access layer such as a VPN, bast
 
 ## Codex and OpenCode Refresh
 
-At startup, the workspace attempts to refresh Codex and OpenCode from npm into `/usr/local/share/terminal-workspace`. Selected commands are linked from `/usr/local/terminal-workspace/bin`, which appears before the image-baked fallback commands in `PATH`. SSHD still starts if the registry is unavailable, an install fails, or validation fails. In those cases the image-baked fallback command remains later in `PATH`.
+At startup, the workspace attempts to refresh Codex and OpenCode from npm into `/usr/local/share/terminal-workspace`. Selected commands are linked from `/usr/local/share/terminal-workspace/bin`, which appears before the image-baked fallback commands in `PATH`. SSHD still starts if the registry is unavailable, an install fails, or validation fails. In those cases the image-baked fallback command remains later in `PATH`.
 
 Check the active source and version after connecting:
 

@@ -31,7 +31,6 @@ docker run -d --name terminal-workspace \
   -p 127.0.0.1:2222:2222 \
   -e AUTHORIZED_KEYS="$(cat ./terminal-workspace-key.pub)" \
   -v terminal-workspace-home:/home/agent \
-  -v terminal-workspace-agent-bin:/usr/local/terminal-workspace/bin \
   -v terminal-workspace-agent-tools:/usr/local/share/terminal-workspace \
   -v terminal-workspace-data:/workspace \
   terminal-workspace:latest
@@ -45,7 +44,7 @@ tmux new -s codex
 tmux new -s opencode
 ```
 
-The Dockerfile declares volumes for the updateable agent package tree, selected command links, home settings/state, and `/workspace`. Codex and OpenCode attempt a startup refresh into `/usr/local/share/terminal-workspace` before SSHD starts, then link selected commands from `/usr/local/terminal-workspace/bin`. The image-baked fallback commands remain available when refresh fails. Check the selected versions and sources with:
+The Dockerfile declares one updateable agent-tools volume at `/usr/local/share/terminal-workspace`, plus home settings/state and `/workspace`. Codex and OpenCode attempt a startup refresh into that tree before SSHD starts, then link selected commands from `/usr/local/share/terminal-workspace/bin`. The image-baked fallback commands remain available when refresh fails. Check the selected versions and sources with:
 
 ```bash
 terminal-workspace-tool-status

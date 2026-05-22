@@ -9,7 +9,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     WORKSPACE_USER=agent \
     WORKSPACE_HOME=/home/agent \
     WORKSPACE_DIR=/workspace \
-    TERMINAL_WORKSPACE_CLI_BIN_DIR=/usr/local/terminal-workspace/bin \
+    TERMINAL_WORKSPACE_CLI_BIN_DIR=/usr/local/share/terminal-workspace/bin \
     TERMINAL_WORKSPACE_CLI_INSTALL_ROOT=/usr/local/share/terminal-workspace/clis \
     AUTHORIZED_KEYS_FILE=/run/secrets/terminal-workspace/authorized_keys \
     TERM=xterm-256color \
@@ -93,7 +93,7 @@ RUN USERNAME=agent \
       /run/sshd \
       /var/run/sshd \
       /opt/terminal-workspace \
-      /usr/local/terminal-workspace/bin \
+      /usr/local/share/terminal-workspace/bin \
       /usr/local/share/terminal-workspace/clis \
     && install -d -m 0700 "/home/${USERNAME}/.ssh" \
     && install -d -m 0755 \
@@ -104,7 +104,6 @@ RUN USERNAME=agent \
       "/home/${USERNAME}/.terminal-workspace" \
     && chown -R "${USERNAME}:${USERNAME}" \
       "/home/${USERNAME}" \
-      /usr/local/terminal-workspace \
       /usr/local/share/terminal-workspace \
       /workspace \
     && passwd -d "${USERNAME}" \
@@ -134,7 +133,7 @@ WORKDIR /workspace
 
 EXPOSE 2222
 
-VOLUME ["/home/agent", "/usr/local/share/terminal-workspace", "/usr/local/terminal-workspace/bin", "/workspace"]
+VOLUME ["/home/agent", "/usr/local/share/terminal-workspace", "/workspace"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD pgrep -x sshd >/dev/null || exit 1
