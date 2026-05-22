@@ -116,6 +116,7 @@ start_container() {
   docker run -d \
     -p 127.0.0.1::2222 \
     -e AUTHORIZED_KEYS="$(cat "${tmpdir}/id_ed25519.pub")" \
+    -e GITHUB_PAT=runtime-github-pat-secret \
     -e TERMINAL_WORKSPACE_NPM_COMMAND="/tmp/fake-npm-${mode}" \
     -v "${tmpdir}/fake-npm-${mode}:/tmp/fake-npm-${mode}:ro" \
     "${IMAGE}"
@@ -306,6 +307,7 @@ fi
 "${ssh_base[@]}" 'grep -q "codex" /tmp/codex-smoke.out && grep -Eq "^[0-9]+\\.[0-9]+\\.[0-9]+" /tmp/opencode-smoke.out'
 "${ssh_base[@]}" 'test -d "$HOME/.codex" && test -f "$HOME/.codex/config.toml"'
 "${ssh_base[@]}" 'test -d "$HOME/.config/opencode"'
+"${ssh_base[@]}" 'bash -lc '"'"'test "$GITHUB_PAT" = runtime-github-pat-secret && test "$GH_TOKEN" = runtime-github-pat-secret'"'"''
 
 docker rm -f "${cid}" >/dev/null
 cid=""

@@ -52,6 +52,12 @@ spec:
                   name: terminal-workspace-secrets
                   key: OPENROUTER_API_KEY
                   optional: true
+            - name: GITHUB_PAT
+              valueFrom:
+                secretKeyRef:
+                  name: terminal-workspace-secrets
+                  key: GITHUB_PAT
+                  optional: true
             - name: GITHUB_TOKEN
               valueFrom:
                 secretKeyRef:

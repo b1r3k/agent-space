@@ -45,9 +45,20 @@ docker run --rm --entrypoint /bin/bash "${IMAGE}" -lc '
 
   runuser -u agent -- bash -ilc "exit" >/tmp/terminal-workspace-motd.out 2>&1
   grep -q "Terminal Workspace v1.0.0-rc.1" /tmp/terminal-workspace-motd.out
+  test "$(grep -c "Terminal Workspace v1.0.0-rc.1" /tmp/terminal-workspace-motd.out)" = "1"
   grep -q "tmux" /tmp/terminal-workspace-motd.out
   grep -q "codex" /tmp/terminal-workspace-motd.out
   grep -q "opencode" /tmp/terminal-workspace-motd.out
+
+  bootstrapped_home="$(mktemp -d)"
+  chown agent:agent "${bootstrapped_home}"
+  runuser -u agent -- env \
+    HOME="${bootstrapped_home}" \
+    WORKSPACE_DIR=/workspace \
+    TERMINAL_WORKSPACE_CLI_BIN_DIR=/usr/local/share/terminal-workspace/bin \
+    terminal-workspace-bootstrap >/tmp/terminal-workspace-bootstrap.log 2>&1
+  runuser -u agent -- env HOME="${bootstrapped_home}" bash -ilc "exit" >/tmp/terminal-workspace-bootstrapped-motd.out 2>&1
+  test "$(grep -c "Terminal Workspace v1.0.0-rc.1" /tmp/terminal-workspace-bootstrapped-motd.out)" = "1"
 
   for forbidden in claude-code-ui cloudcli chromium chromium-browser google-chrome Xvfb xvfb-run playwright; do
     if command -v "${forbidden}" >/dev/null 2>&1; then

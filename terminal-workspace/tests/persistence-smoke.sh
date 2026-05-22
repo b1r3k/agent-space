@@ -102,7 +102,7 @@ start_container() {
     -p 127.0.0.1::2222 \
     -e AUTHORIZED_KEYS="$(cat "${tmpdir}/id_ed25519.pub")" \
     -e OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
-    -e TERMINAL_WORKSPACE_EXPORT_ENV="${TERMINAL_WORKSPACE_EXPORT_ENV:-BROWSERLESS_WS_ENDPOINT}" \
+    -e TERMINAL_WORKSPACE_EXPORT_ENV="${TERMINAL_WORKSPACE_EXPORT_ENV:-BROWSERLESS_WS_ENDPOINT GITHUB_PAT GH_TOKEN GITHUB_TOKEN}" \
     -e TERMINAL_WORKSPACE_NPM_COMMAND=/tmp/fake-npm \
     -v "${tmpdir}/home:/home/agent" \
     -v "${tmpdir}/workspace:/workspace" \

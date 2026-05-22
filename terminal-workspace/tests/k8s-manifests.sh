@@ -47,6 +47,7 @@ assert service["spec"]["ports"][0]["port"] == 2222
 
 configmap = by_kind["ConfigMap"]
 config = configmap["data"]
+assert config["TERMINAL_WORKSPACE_EXPORT_ENV"] == "BROWSERLESS_WS_ENDPOINT GITHUB_PAT GH_TOKEN GITHUB_TOKEN"
 assert config["TERMINAL_WORKSPACE_CLI_UPDATE_POLICY"] == "auto"
 assert config["TERMINAL_WORKSPACE_CLI_BIN_DIR"] == "/usr/local/share/terminal-workspace/bin"
 assert config["TERMINAL_WORKSPACE_CLI_INSTALL_ROOT"] == "/usr/local/share/terminal-workspace/clis"
@@ -59,6 +60,14 @@ assert len(statefulset["spec"]["volumeClaimTemplates"]) == 2
 
 container = statefulset["spec"]["template"]["spec"]["containers"][0]
 assert container["ports"][0]["containerPort"] == 2222
+env_secret_refs = {
+    item["name"]: item["valueFrom"]["secretKeyRef"]
+    for item in container["env"]
+    if "valueFrom" in item and "secretKeyRef" in item["valueFrom"]
+}
+assert env_secret_refs["GH_TOKEN"]["key"] == "GH_TOKEN"
+assert env_secret_refs["GITHUB_TOKEN"]["key"] == "GITHUB_TOKEN"
+assert env_secret_refs["GITHUB_PAT"]["key"] == "GITHUB_PAT"
 assert container["securityContext"]["allowPrivilegeEscalation"] is False
 assert statefulset["spec"]["template"]["spec"]["securityContext"]["seccompProfile"]["type"] == "RuntimeDefault"
 assert {mount["mountPath"] for mount in container["volumeMounts"]} >= {

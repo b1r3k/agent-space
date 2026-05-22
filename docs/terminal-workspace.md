@@ -52,6 +52,7 @@ stringData:
   OPENAI_API_KEY: ""
   ANTHROPIC_API_KEY: ""
   OPENROUTER_API_KEY: ""
+  GITHUB_PAT: ""
   GITHUB_TOKEN: ""
   GH_TOKEN: ""
   BROWSERLESS_WS_ENDPOINT: ""
@@ -59,7 +60,7 @@ stringData:
 
 Keep real credentials in cluster Secrets, sealed-secret tooling, or another operator-managed secret flow. Do not commit real tokens or bake them into image layers.
 
-Only `BROWSERLESS_WS_ENDPOINT` is exported into SSH login shells by default. Provider tokens should normally be consumed from mounted Secret files or CLI-specific auth stores. To deliberately export selected variables into every SSH session, set `TERMINAL_WORKSPACE_EXPORT_ENV` to an explicit allowlist such as `BROWSERLESS_WS_ENDPOINT OPENAI_API_KEY`.
+Use `GITHUB_PAT` as the explicit Kubernetes Secret key for a GitHub personal access token. At startup, the entrypoint maps `GITHUB_PAT` to `GH_TOKEN` when `GH_TOKEN` is not already set, because `gh` reads `GH_TOKEN` first and `GITHUB_TOKEN` second. `GITHUB_TOKEN` remains a compatibility input but is not the preferred PAT name. To change which values are exported into every SSH session, set `TERMINAL_WORKSPACE_EXPORT_ENV` to an explicit allowlist such as `BROWSERLESS_WS_ENDPOINT GITHUB_PAT GH_TOKEN`.
 
 ## Deploy to Kubernetes
 
@@ -185,7 +186,7 @@ Both sessions share `/workspace` and the same persisted agent configuration. Use
 
 ## Clone and Work on GitHub Repositories
 
-Authenticate GitHub CLI inside the workspace:
+Authenticate GitHub CLI inside the workspace with an interactive login or by setting `GITHUB_PAT` in the `terminal-workspace-secrets` Secret:
 
 ```bash
 gh auth login

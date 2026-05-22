@@ -7,6 +7,11 @@ if [ "${TERMINAL_WORKSPACE_MOTD:-true}" = "false" ]; then
   return 0 2>/dev/null || exit 0
 fi
 
+if [ "${TERMINAL_WORKSPACE_MOTD_SHOWN:-false}" = "true" ]; then
+  return 0 2>/dev/null || exit 0
+fi
+export TERMINAL_WORKSPACE_MOTD_SHOWN=true
+
 terminal_workspace_version="unknown"
 if [ -r /opt/terminal-workspace/version ]; then
   terminal_workspace_version="$(cat /opt/terminal-workspace/version)"

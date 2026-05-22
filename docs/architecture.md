@@ -33,4 +33,4 @@ SSHD uses key-only authentication for the fixed `agent` user. SSH agent forwardi
 
 ## Browser Automation
 
-Browser automation is an external integration point only. Tools may read `BROWSERLESS_WS_ENDPOINT` from runtime environment, but the terminal workspace does not bundle or manage browser infrastructure. Provider credentials are not exported into SSH sessions unless an operator opts into that with `TERMINAL_WORKSPACE_EXPORT_ENV`.
+Browser automation is an external integration point only. Tools may read `BROWSERLESS_WS_ENDPOINT` from runtime environment, but the terminal workspace does not bundle or manage browser infrastructure. GitHub PAT values supplied as `GITHUB_PAT` are mapped to `GH_TOKEN` for `gh` and exported into SSH sessions; operators can narrow or extend exported values with `TERMINAL_WORKSPACE_EXPORT_ENV`.

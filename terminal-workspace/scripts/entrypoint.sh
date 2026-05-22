@@ -118,7 +118,7 @@ write_runtime_env_file() {
   local env_file="${env_dir}/env"
   local export_names name value
 
-  export_names="${TERMINAL_WORKSPACE_EXPORT_ENV:-BROWSERLESS_WS_ENDPOINT}"
+  export_names="${TERMINAL_WORKSPACE_EXPORT_ENV:-BROWSERLESS_WS_ENDPOINT GITHUB_PAT GH_TOKEN GITHUB_TOKEN}"
 
   install -d -m 0755 "${env_dir}"
   : > "${env_file}"
@@ -137,6 +137,13 @@ write_runtime_env_file() {
 
   chown "${WORKSPACE_USER}:${WORKSPACE_USER}" "${env_file}"
   chmod 0600 "${env_file}"
+}
+
+normalize_github_pat_env() {
+  if [[ -n "${GITHUB_PAT:-}" && -z "${GH_TOKEN:-}" ]]; then
+    GH_TOKEN="${GITHUB_PAT}"
+    export GH_TOKEN
+  fi
 }
 
 run_bootstrap() {
@@ -181,6 +188,7 @@ validate_browserless_endpoint
 initialize_directories
 install_authorized_keys
 write_runtime_profile
+normalize_github_pat_env
 write_runtime_env_file
 
 ssh-keygen -A

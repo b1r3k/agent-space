@@ -43,10 +43,6 @@ fi
 
 if [[ ! -f "${HOME}/.profile" ]]; then
   cat > "${HOME}/.profile" <<'PROFILE'
-if [ -f /etc/profile ]; then
-  . /etc/profile
-fi
-
 case ":${PATH}:" in
   *":${HOME}/.local/bin:"*) ;;
   *) export PATH="${HOME}/.local/bin:${PATH}" ;;
